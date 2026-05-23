@@ -1,0 +1,9 @@
+{
+  "name": "hermes-channel",
+  "version": "0.1.0",
+  "description": "HTTP bridge for Hermes to send tasks to Claude Code",
+  "author": "Neel",
+  "homepage": "https://github.com/Neelkanthsahu02/hermes-channel",
+  "capabilities": ["channel"],
+  "runtime": "bun"
+}
