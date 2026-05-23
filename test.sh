@@ -1,28 +1,78 @@
 #!/bin/bash
 # Test script for hermes-channel
+# Run this while Claude Code with the channel is running
 
-echo "Testing hermes-channel endpoints..."
+set -e
+
+BASE_URL="${HERMES_CHANNEL_URL:-http://localhost:8788}"
+TOKEN="${HERMES_CHANNEL_TOKEN:-}"
+
+# Auth header if token set
+AUTH_HEADER=""
+if [ -n "$TOKEN" ]; then
+  AUTH_HEADER="-H \"Authorization: Bearer $TOKEN\""
+fi
+
+echo "Testing hermes-channel at $BASE_URL"
+echo "=================================="
 
 # Health check
 echo ""
-echo "=== Health Check ==="
-curl -s http://localhost:8788/health | jq .
+echo "=== 1. Health Check ==="
+curl -s "$BASE_URL/health" | jq .
 
 # Stats
 echo ""
-echo "=== Stats ==="
-curl -s http://localhost:8788/stats | jq .
+echo "=== 2. Stats ==="
+curl -s "$BASE_URL/stats" | jq .
 
-# Submit a test task
+# Models
 echo ""
-echo "=== Test Task ==="
-curl -s -X POST http://localhost:8788/task \
+echo "=== 3. Available Models ==="
+curl -s "$BASE_URL/models" | jq .
+
+# Submit a simple test task
+echo ""
+echo "=== 4. Test Task (simple) ==="
+echo "Sending: Reply with just 'SUCCESS'"
+RESULT=$(curl -s -X POST "$BASE_URL/task" \
   -H "Content-Type: application/json" \
+  $AUTH_HEADER \
   -d '{
-    "prompt": "Reply with just the word: SUCCESS",
-    "task_id": "test-001",
+    "prompt": "Reply with just the word: SUCCESS. Nothing else.",
+    "task_id": "test-simple-001",
     "timeout_ms": 60000
-  }' | jq .
+  }')
+echo "$RESULT" | jq .
+
+# Check if successful
+STATUS=$(echo "$RESULT" | jq -r '.status // "error"')
+if [ "$STATUS" = "success" ]; then
+  echo "✓ Task completed successfully"
+else
+  echo "✗ Task failed: $(echo "$RESULT" | jq -r '.error // .status')"
+fi
+
+# Test with model selection
+echo ""
+echo "=== 5. Test Task (with model) ==="
+echo "Sending: What model are you? (using haiku)"
+RESULT=$(curl -s -X POST "$BASE_URL/task" \
+  -H "Content-Type: application/json" \
+  $AUTH_HEADER \
+  -d '{
+    "prompt": "What model are you? Reply with just the model name.",
+    "model": "haiku",
+    "task_id": "test-model-001",
+    "timeout_ms": 60000
+  }')
+echo "$RESULT" | jq .
+
+# Final stats
+echo ""
+echo "=== 6. Final Stats ==="
+curl -s "$BASE_URL/stats" | jq .
 
 echo ""
-echo "Done!"
+echo "=================================="
+echo "Tests complete!"
